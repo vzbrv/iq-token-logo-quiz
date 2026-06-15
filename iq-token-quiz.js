@@ -511,6 +511,21 @@ const styles = `
   .start h2 { font-size: 44px; }
   .level, .round { border-radius: 7px; }
   .category { border-radius: 5px; }
+  .quiz.is-playing { padding: clamp(16px, 2.4vw, 24px); }
+  .is-playing .hud { margin: 10px 0; }
+  .is-playing .timer { margin: 8px 0 10px; }
+  .is-playing .logo-wrap {
+    height: clamp(160px, 28vh, 225px);
+    margin-bottom: 12px;
+  }
+  .is-playing h2 { font-size: clamp(24px, 4vw, 32px); }
+  .is-playing .sub { margin-bottom: 10px; font-size: 12px; line-height: 1.35; }
+  .is-playing .tools { gap: 6px; margin-bottom: 9px; }
+  .is-playing .tool { padding: 7px 10px; }
+  .is-playing .clue { margin-bottom: 9px; padding: 8px 10px; }
+  .is-playing .choices { gap: 7px; }
+  .is-playing .choice { min-height: 48px; padding: 8px 10px; }
+  .is-playing .quit { margin-top: 6px; }
   @keyframes orbit { to { transform: rotate(360deg); } }
   @keyframes glimpsePulse {
     0%, 100% { box-shadow: 0 0 0 0 rgba(255,92,168,0); }
@@ -522,6 +537,11 @@ const styles = `
   @keyframes commentaryCorrect { 50% { transform: translateY(-3px) scale(1.01); } }
   @keyframes commentaryWrong { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
 
+  @media (min-width: 541px) and (max-height: 850px) {
+    .is-playing .logo-wrap { height: clamp(145px, 24vh, 190px); }
+    .is-playing .hud-item { padding: 7px 10px; }
+    .is-playing .choice { min-height: 44px; }
+  }
   @media (max-width: 540px) {
     .quiz { padding: 17px; border-radius: 20px; }
     .start h2 { font-size: 32px; }
@@ -537,6 +557,24 @@ const styles = `
     .result-hero { grid-template-columns: 92px 1fr; gap: 12px; }
     .accuracy-ring { width: 92px; height: 92px; box-shadow: inset 0 0 0 10px #fff; }
     .commentary { padding: 10px 12px; }
+    .quiz.is-playing { padding: 13px; }
+    .is-playing .top { gap: 6px; }
+    .is-playing .eyebrow { font-size: 9px; letter-spacing: .08em; }
+    .is-playing .live { padding: 5px 7px; font-size: 9px; }
+    .is-playing .hud { gap: 5px; margin: 7px 0; }
+    .is-playing .hud-item { padding: 6px 7px; }
+    .is-playing .timer { margin: 6px 0 8px; }
+    .is-playing .logo-wrap { height: clamp(140px, 25vh, 175px); margin-bottom: 9px; }
+    .is-playing h2 { font-size: 25px; }
+    .is-playing .sub { display: none; }
+    .is-playing .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .is-playing .choice { min-height: 44px; gap: 6px; padding: 7px; font-size: 11px; line-height: 1.15; overflow-wrap: anywhere; }
+    .is-playing .choice > span:last-child { display: none; }
+    .is-playing .key { width: 24px; height: 24px; flex-basis: 24px; }
+    .is-playing .tool { padding: 6px 8px; font-size: 10px; }
+  }
+  @media (max-width: 360px) {
+    .is-playing .choices { grid-template-columns: 1fr; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -789,12 +827,9 @@ class IqTokenQuiz extends HTMLElement {
 
     this.shadowRoot.innerHTML = `
       <style>${styles}</style>
-      <section class="quiz" aria-label="Token logo quiz" tabindex="0">
+      <section class="quiz is-playing" aria-label="Token logo quiz" tabindex="0">
         <div class="top"><p class="eyebrow">${impossible ? "Impossible logo · " : ""}${DIFFICULTIES[this.difficulty].label} · ${progression.label}</p><span class="live">Level ${this.question + 1} / ${this.runLength}</span></div>
         <div class="timer"><strong data-time>${seconds}s</strong><div class="timer-track"><span data-timebar style="width:100%"></span></div></div>
-        <div class="commentary ${this.difficulty} ${impossible ? "is-impossible" : ""}" data-commentary-box aria-live="polite" hidden>
-          <strong data-commentary></strong>
-        </div>
         <div class="hud">
           <div class="hud-item"><strong class="score">${this.score}</strong><span>Score</span></div>
           <div class="hud-item"><strong data-streak>${this.streak}×</strong><span>Streak</span></div>
@@ -923,11 +958,18 @@ class IqTokenQuiz extends HTMLElement {
   }
 
   setCommentaryReaction(message, state) {
-    const commentary = this.shadowRoot.querySelector(".commentary");
-    const line = this.shadowRoot.querySelector("[data-commentary]");
-    if (!commentary || !line) return;
+    let commentary = this.shadowRoot.querySelector("[data-commentary-box]");
+    if (!commentary) {
+      commentary = document.createElement("div");
+      commentary.className = `commentary ${this.difficulty} ${this.isImpossibleQuestion() ? "is-impossible" : ""}`;
+      commentary.dataset.commentaryBox = "";
+      commentary.setAttribute("aria-live", "polite");
+      commentary.innerHTML = "<strong data-commentary></strong>";
+      this.shadowRoot.querySelector(".timer")?.after(commentary);
+    }
+    const line = commentary.querySelector("[data-commentary]");
+    if (!line) return;
     line.textContent = message;
-    commentary.hidden = false;
     commentary.classList.remove("is-correct", "is-wrong", "is-timeout", "is-streak");
     void commentary.offsetWidth;
     commentary.classList.add(`is-${state}`);
