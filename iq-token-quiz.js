@@ -792,9 +792,6 @@ class IqTokenQuiz extends HTMLElement {
       <section class="quiz" aria-label="Token logo quiz" tabindex="0">
         <div class="top"><p class="eyebrow">${impossible ? "Impossible logo · " : ""}${DIFFICULTIES[this.difficulty].label} · ${progression.label}</p><span class="live">Level ${this.question + 1} / ${this.runLength}</span></div>
         <div class="timer"><strong data-time>${seconds}s</strong><div class="timer-track"><span data-timebar style="width:100%"></span></div></div>
-        <div class="commentary ${this.difficulty} ${impossible ? "is-impossible" : ""}" data-commentary-box aria-live="polite" hidden>
-          <strong data-commentary></strong>
-        </div>
         <div class="hud">
           <div class="hud-item"><strong class="score">${this.score}</strong><span>Score</span></div>
           <div class="hud-item"><strong data-streak>${this.streak}×</strong><span>Streak</span></div>
@@ -923,11 +920,18 @@ class IqTokenQuiz extends HTMLElement {
   }
 
   setCommentaryReaction(message, state) {
-    const commentary = this.shadowRoot.querySelector(".commentary");
-    const line = this.shadowRoot.querySelector("[data-commentary]");
-    if (!commentary || !line) return;
+    let commentary = this.shadowRoot.querySelector("[data-commentary-box]");
+    if (!commentary) {
+      commentary = document.createElement("div");
+      commentary.className = `commentary ${this.difficulty} ${this.isImpossibleQuestion() ? "is-impossible" : ""}`;
+      commentary.dataset.commentaryBox = "";
+      commentary.setAttribute("aria-live", "polite");
+      commentary.innerHTML = "<strong data-commentary></strong>";
+      this.shadowRoot.querySelector(".timer")?.after(commentary);
+    }
+    const line = commentary.querySelector("[data-commentary]");
+    if (!line) return;
     line.textContent = message;
-    commentary.hidden = false;
     commentary.classList.remove("is-correct", "is-wrong", "is-timeout", "is-streak");
     void commentary.offsetWidth;
     commentary.classList.add(`is-${state}`);
