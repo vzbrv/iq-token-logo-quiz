@@ -27,6 +27,117 @@ const DIFFICULTIES = {
   hard: { label: "Hard", detail: "Tiny logo fragment · 6 choices · 9 seconds", choices: 6, points: 250, seconds: 9 },
 };
 
+const TIMELINE_QUESTIONS = [
+  {
+    id: "bitcoin-whitepaper-vs-ethereum-launch",
+    prompt: "Which happened first?",
+    events: [
+      { title: "Bitcoin whitepaper", dateLabel: "October 31, 2008", sortDate: "2008-10-31", wikiTitle: "Bitcoin", wikiUrl: "https://iq.wiki/wiki/bitcoin" },
+      { title: "Ethereum launch", dateLabel: "July 30, 2015", sortDate: "2015-07-30", wikiTitle: "Ethereum", wikiUrl: "https://iq.wiki/wiki/ethereum" },
+    ],
+    explanation: "The Bitcoin whitepaper was published in 2008. Ethereum launched years later in 2015.",
+  },
+  {
+    id: "bitcoin-genesis-vs-ethereum-launch",
+    prompt: "Which happened first?",
+    events: [
+      { title: "Bitcoin genesis block", dateLabel: "January 3, 2009", sortDate: "2009-01-03", wikiTitle: "Bitcoin", wikiUrl: "https://iq.wiki/wiki/bitcoin" },
+      { title: "Ethereum launch", dateLabel: "July 30, 2015", sortDate: "2015-07-30", wikiTitle: "Ethereum", wikiUrl: "https://iq.wiki/wiki/ethereum" },
+    ],
+    explanation: "Bitcoin's genesis block started the network in 2009, more than six years before Ethereum launched.",
+  },
+  {
+    id: "ethereum-launch-vs-dao-hack",
+    prompt: "Which happened first?",
+    events: [
+      { title: "Ethereum launch", dateLabel: "July 30, 2015", sortDate: "2015-07-30", wikiTitle: "Ethereum", wikiUrl: "https://iq.wiki/wiki/ethereum" },
+      { title: "The DAO hack", dateLabel: "June 17, 2016", sortDate: "2016-06-17", wikiTitle: "The DAO", wikiUrl: "https://iq.wiki/wiki/the-dao" },
+    ],
+    explanation: "Ethereum launched in July 2015. The DAO hack happened nearly a year later.",
+  },
+  {
+    id: "dao-hack-vs-ico-boom",
+    prompt: "Which happened first?",
+    events: [
+      { title: "The DAO hack", dateLabel: "June 17, 2016", sortDate: "2016-06-17", wikiTitle: "The DAO", wikiUrl: "https://iq.wiki/wiki/the-dao" },
+      { title: "ICO boom", dateLabel: "2017", sortDate: "2017-01-01" },
+    ],
+    explanation: "The DAO hack shook Ethereum in 2016. The major ICO boom followed in 2017.",
+  },
+  {
+    id: "ico-boom-vs-defi-summer",
+    prompt: "Which happened first?",
+    events: [
+      { title: "ICO boom", dateLabel: "2017", sortDate: "2017-01-01" },
+      { title: "DeFi Summer", dateLabel: "2020", sortDate: "2020-06-01", wikiTitle: "Decentralized Finance", wikiUrl: "https://iq.wiki/wiki/decentralized-finance" },
+    ],
+    explanation: "The ICO boom peaked in 2017, while DeFi Summer arrived in 2020.",
+  },
+  {
+    id: "defi-summer-vs-nft-mania",
+    prompt: "Which happened first?",
+    events: [
+      { title: "DeFi Summer", dateLabel: "2020", sortDate: "2020-06-01", wikiTitle: "Decentralized Finance", wikiUrl: "https://iq.wiki/wiki/decentralized-finance" },
+      { title: "NFT mania", dateLabel: "2021", sortDate: "2021-01-01", wikiTitle: "Non-Fungible Token", wikiUrl: "https://iq.wiki/wiki/non-fungible-token" },
+    ],
+    explanation: "DeFi Summer dominated 2020. The wider NFT mania followed in 2021.",
+  },
+  {
+    id: "nft-mania-vs-terra-collapse",
+    prompt: "Which happened first?",
+    events: [
+      { title: "NFT mania", dateLabel: "2021", sortDate: "2021-01-01", wikiTitle: "Non-Fungible Token", wikiUrl: "https://iq.wiki/wiki/non-fungible-token" },
+      { title: "Terra collapse", dateLabel: "May 2022", sortDate: "2022-05-01", wikiTitle: "Terra", wikiUrl: "https://iq.wiki/wiki/terra" },
+    ],
+    explanation: "NFT mania took off in 2021. Terra's collapse came in May 2022.",
+  },
+  {
+    id: "terra-vs-ftx-collapse",
+    prompt: "Which happened first?",
+    events: [
+      { title: "Terra collapse", dateLabel: "May 2022", sortDate: "2022-05-01", wikiTitle: "Terra", wikiUrl: "https://iq.wiki/wiki/terra" },
+      { title: "FTX collapse", dateLabel: "November 2022", sortDate: "2022-11-01", wikiTitle: "FTX", wikiUrl: "https://iq.wiki/wiki/ftx" },
+    ],
+    explanation: "Terra collapsed in May 2022. FTX followed in November of the same year.",
+  },
+  {
+    id: "dogecoin-vs-shiba-inu",
+    prompt: "Which happened first?",
+    events: [
+      { title: "Dogecoin launch", dateLabel: "December 6, 2013", sortDate: "2013-12-06", wikiTitle: "Dogecoin", wikiUrl: "https://iq.wiki/wiki/dogecoin" },
+      { title: "Shiba Inu launch", dateLabel: "August 2020", sortDate: "2020-08-01", wikiTitle: "Shiba Inu", wikiUrl: "https://iq.wiki/wiki/shiba-inu" },
+    ],
+    explanation: "Dogecoin launched in 2013. Shiba Inu arrived almost seven years later.",
+  },
+  {
+    id: "uniswap-vs-defi-summer",
+    prompt: "Which happened first?",
+    events: [
+      { title: "Uniswap launch", dateLabel: "November 2018", sortDate: "2018-11-01", wikiTitle: "Uniswap", wikiUrl: "https://iq.wiki/wiki/uniswap" },
+      { title: "DeFi Summer", dateLabel: "2020", sortDate: "2020-06-01", wikiTitle: "Decentralized Finance", wikiUrl: "https://iq.wiki/wiki/decentralized-finance" },
+    ],
+    explanation: "Uniswap launched in 2018 and became a central venue during DeFi Summer in 2020.",
+  },
+  {
+    id: "base-vs-bitcoin-etf",
+    prompt: "Which happened first?",
+    events: [
+      { title: "Base public launch", dateLabel: "August 9, 2023", sortDate: "2023-08-09", wikiTitle: "Base", wikiUrl: "https://iq.wiki/wiki/base" },
+      { title: "Spot Bitcoin ETF approval", dateLabel: "January 10, 2024", sortDate: "2024-01-10", wikiTitle: "Bitcoin ETF", wikiUrl: "https://iq.wiki/wiki/bitcoin-etf" },
+    ],
+    explanation: "Base opened to the public in August 2023. US spot Bitcoin ETFs were approved in January 2024.",
+  },
+  {
+    id: "ethereum-whitepaper-vs-launch",
+    prompt: "Which happened first?",
+    events: [
+      { title: "Ethereum whitepaper", dateLabel: "2013", sortDate: "2013-01-01", wikiTitle: "Ethereum", wikiUrl: "https://iq.wiki/wiki/ethereum" },
+      { title: "Ethereum launch", dateLabel: "July 30, 2015", sortDate: "2015-07-30", wikiTitle: "Ethereum", wikiUrl: "https://iq.wiki/wiki/ethereum" },
+    ],
+    explanation: "Ethereum's whitepaper was published in 2013, before the network launched in July 2015.",
+  },
+];
+
 const CATEGORY_SYMBOLS = {
   "Layer 1": new Set(["ETH", "SOL", "BNB", "ADA", "AVAX", "DOT", "TRX", "TON", "SUI", "APT", "NEAR", "ATOM", "ALGO", "HBAR", "ICP", "SEI", "EGLD", "KAS"]),
   DeFi: new Set(["UNI", "AAVE", "MKR", "CRV", "LDO", "RUNE", "JUP", "PENDLE", "COMP", "SNX", "DYDX", "CAKE", "SUSHI", "1INCH", "ENA"]),
