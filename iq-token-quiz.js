@@ -293,8 +293,17 @@ const styles = `
   .stat strong { color: var(--iq-pink-dark); font-size: 17px; }
   .stat span { margin-top: 3px; color: var(--iq-muted); font-size: 9px; font-weight: 900; text-transform: uppercase; }
   .review { margin: 16px 0; padding: 13px; border-radius: 12px; background: var(--iq-pink-soft); text-align: left; }
-  .review strong { display: block; margin-bottom: 6px; font-size: 13px; }
-  .review a { display: inline-block; margin: 4px 7px 4px 0; color: var(--iq-pink-dark); font-size: 12px; font-weight: 800; text-decoration: none; }
+  .review-heading { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .review-heading strong { font-size: 13px; }
+  .review-heading span { color: var(--iq-muted); font-size: 10px; font-weight: 800; }
+  .review-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .review-card { display: grid; gap: 6px; padding: 11px; border: 1px solid var(--iq-border); border-radius: 10px; background: #fff; color: var(--iq-ink); text-decoration: none; }
+  .review-card strong { font-size: 12px; }
+  .review-card strong small, .review-card span { color: var(--iq-muted); font-size: 10px; line-height: 1.4; }
+  .review-card em { color: var(--iq-pink-dark); font-size: 10px; font-style: normal; font-weight: 900; }
+  .streak-callout { display: grid; gap: 3px; margin: 16px 0; padding: 15px; border-radius: 12px; background: #211828; color: #fff; text-align: left; }
+  .streak-callout strong { font-size: 18px; }
+  .streak-callout span { color: #f4b4d4; font-size: 12px; }
   .result-actions { align-items: stretch; }
   .result-actions button { flex: 1; }
   .share-label { margin: 18px 0 8px; color: var(--iq-muted); font-size: 10px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
@@ -422,6 +431,8 @@ const styles = `
   .answer-state strong { display: block; color: var(--iq-ink); font-size: 22px; letter-spacing: -.035em; }
   .answer-state strong small { color: var(--iq-muted); font-size: 11px; letter-spacing: .04em; }
   .answer-state p { margin: 8px 0 14px; color: var(--iq-muted); font-size: 13px; line-height: 1.55; }
+  .answer-state .reaction { margin-bottom: 6px; color: var(--iq-ink); font-weight: 850; }
+  .impossible-note { margin: 10px 0; padding: 9px 11px; border-radius: 8px; background: #211828; color: #fff; font-size: 11px; font-weight: 850; }
   .knowledge-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid var(--iq-border); }
   .knowledge-actions a { margin: 0; padding: 8px 11px; border-radius: 999px; background: var(--iq-pink); color: #0f172a; font-size: 11px; }
   .knowledge-actions span { color: var(--iq-muted); font-size: 10px; font-weight: 800; }
@@ -441,6 +452,7 @@ const styles = `
     text-transform: uppercase;
   }
   .featured-explanation { margin: 10px 0 0; color: var(--iq-pink-dark); font-size: 11px; font-weight: 850; }
+  .impossible-badge { position: absolute; z-index: 3; top: 14px; right: 14px; padding: 7px 9px; border-radius: 999px; background: #211828; color: #fff; font-size: 9px; font-weight: 950; letter-spacing: .06em; text-transform: uppercase; }
   .knowledge-score {
     display: grid;
     gap: 3px;
@@ -502,6 +514,7 @@ const styles = `
     .result-actions { flex-direction: column; }
     .share-links { grid-template-columns: repeat(2, 1fr); }
     .collection-grid { grid-template-columns: 1fr; }
+    .review-grid { grid-template-columns: 1fr; }
     .knowledge-actions { align-items: flex-start; flex-direction: column; }
     .result-hero { grid-template-columns: 92px 1fr; gap: 12px; }
     .accuracy-ring { width: 92px; height: 92px; box-shadow: inset 0 0 0 10px #fff; }
@@ -542,6 +555,8 @@ class IqTokenQuiz extends HTMLElement {
     this.discovered = [];
     this.featuredToken = null;
     this.featuredAwarded = false;
+    this.impossibleIndex = -1;
+    this.impossibleToken = null;
   }
 
   connectedCallback() {
@@ -603,6 +618,12 @@ class IqTokenQuiz extends HTMLElement {
     this.deck = this.buildDeck().filter((token) => token.wiki !== this.featuredToken.wiki);
     const featuredIndex = Math.min(this.deck.length, Math.max(0, Math.floor(Math.min(this.runLength, 10) / 2)));
     this.deck.splice(featuredIndex, 0, this.featuredToken);
+    this.impossibleIndex = this.runLength >= 10 ? 9 : -1;
+    this.impossibleToken = this.impossibleIndex >= 0 ? this.getImpossibleToken() : null;
+    if (this.impossibleToken) {
+      this.deck = this.deck.filter((token) => token.wiki !== this.impossibleToken.wiki);
+      this.deck.splice(this.impossibleIndex, 0, this.impossibleToken);
+    }
     this.renderQuestion();
   }
 
@@ -634,6 +655,16 @@ class IqTokenQuiz extends HTMLElement {
     return pool[hash % pool.length];
   }
 
+  getImpossibleToken() {
+    const pool = [...this.getTokenPool()].sort((a, b) => (b.rank || 0) - (a.rank || 0));
+    const deepCuts = pool.slice(0, Math.max(10, Math.ceil(pool.length * .2)));
+    return this.shuffle(deepCuts.filter((token) => token.wiki !== this.featuredToken?.wiki))[0];
+  }
+
+  isImpossibleQuestion() {
+    return this.question === this.impossibleIndex;
+  }
+
   isFeaturedBonusAvailable(token) {
     return Boolean(this.featuredToken && token.wiki === this.featuredToken.wiki && !this.featuredAwarded);
   }
@@ -646,8 +677,8 @@ class IqTokenQuiz extends HTMLElement {
       <section class="quiz" aria-label="Choose token logo quiz difficulty">
         <div class="start">
           <div class="top"><p class="eyebrow">IQ.wiki Token Logo Quiz</p><span class="live">${this.dataSource === "live" ? "Live" : "Preview"} · ${this.tokens.length} projects</span></div>
-          <h2>How deep does your crypto knowledge go?</h2>
-          <p class="sub">Identify IQ.wiki projects before time runs out. The logo window shrinks, the clock accelerates, and every answer teaches you something.</p>
+          <h2>How many crypto logos can you recognize?</h2>
+          <p class="sub">10 logos. 4 choices each. One score that exposes how online you are. Pick your run and prove it.</p>
           <p class="section-label">Pick difficulty</p>
           <div class="levels">
             ${Object.entries(DIFFICULTIES).map(([key, level]) => `
@@ -671,7 +702,7 @@ class IqTokenQuiz extends HTMLElement {
               [this.maxLevels, "Endless", `Up to ${this.maxLevels}`],
             ].map(([value, label, detail]) => `<button class="round ${this.runLength === value ? "selected" : ""}" data-rounds="${value}"><strong>${label}</strong><span>${detail}</span></button>`).join("")}
           </div>
-          <button class="start-button" data-start>Start ${DIFFICULTIES[this.difficulty].label} run →</button>
+          <button class="start-button" data-start>Start the quiz →</button>
         </div>
       </section>`;
     this.shadowRoot.querySelectorAll(".level").forEach((button) => {
@@ -725,6 +756,7 @@ class IqTokenQuiz extends HTMLElement {
 
   renderQuestion() {
     const answer = this.getAnswer();
+    const impossible = this.isImpossibleQuestion();
     const seconds = this.getSeconds();
     const stageLevel = (this.question % 10) + 1;
     const choices = this.getChoices(answer);
@@ -737,7 +769,7 @@ class IqTokenQuiz extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style>${styles}</style>
       <section class="quiz" aria-label="Token logo quiz" tabindex="0">
-        <div class="top"><p class="eyebrow">${DIFFICULTIES[this.difficulty].label} · ${progression.label}</p><span class="live">Level ${this.question + 1} / ${this.runLength}</span></div>
+        <div class="top"><p class="eyebrow">${impossible ? "Impossible logo · " : ""}${DIFFICULTIES[this.difficulty].label} · ${progression.label}</p><span class="live">Level ${this.question + 1} / ${this.runLength}</span></div>
         <div class="hud">
           <div class="hud-item"><strong class="score">${this.score}</strong><span>Score</span></div>
           <div class="hud-item"><strong data-streak>${this.streak}×</strong><span>Streak</span></div>
@@ -746,6 +778,7 @@ class IqTokenQuiz extends HTMLElement {
         <div class="timer"><strong data-time>${seconds}s</strong><div class="timer-track"><span data-timebar style="width:100%"></span></div></div>
         <div class="logo-wrap">
           ${this.isFeaturedBonusAvailable(answer) ? `<span class="featured-badge">Daily Featured Wiki · 2× points</span>` : ""}
+          ${impossible ? `<span class="impossible-badge">Only real trench warriors get this one</span>` : ""}
           <div class="logo-window ${this.difficulty}" style="--window-size:${progression.windowSize}px;--logo-size:${progression.logoSize}px;--window-radius:${Math.max(8, Math.round(progression.windowSize * .2))}px">
             <img src="${this.imageUrl(answer)}" alt="Mystery token logo" style="--crop-x:${cropX}px;--crop-y:${cropY}px">
             <span class="logo-fallback">?</span>
@@ -850,8 +883,8 @@ class IqTokenQuiz extends HTMLElement {
   }
 
   getComboLabel() {
-    if (this.streak >= 10) return "Logo oracle";
-    if (this.streak >= 5) return "Unstoppable";
+    if (this.streak >= 10) return "Terminally on-chain";
+    if (this.streak >= 5) return "DeFi survivor";
     if (this.streak >= 3) return "On-chain";
     if (this.streak >= 2) return "Locked in";
     return "";
@@ -884,12 +917,49 @@ class IqTokenQuiz extends HTMLElement {
     clue.hidden = false;
   }
 
+  pickComment(lines, offset = 0) {
+    return lines[(this.question + this.correctAnswers + offset) % lines.length];
+  }
+
+  getWrongComment(selectedToken, timedOut, impossible) {
+    if (timedOut) {
+      return this.pickComment([
+        "The clock rugged you before the logo could.",
+        "No answer. Maximum decentralization of responsibility.",
+        "Time expired. The chart moved faster.",
+      ]);
+    }
+    if (impossible) return "Only real trench warriors get this one. Today, the trench won.";
+    const name = selectedToken?.name;
+    return this.pickComment(name ? [
+      `You mistook it for ${name}. Respectfully, no.`,
+      `${name}? Bold thesis. Rejected by the logo market.`,
+      "Close enough for a group chat, not for the leaderboard.",
+      "That was a confident click. Confidence was not the issue.",
+    ] : ["Close, but no."]);
+  }
+
+  getCorrectComment(impossible) {
+    if (impossible) return "Only real trench warriors get this one. You got it.";
+    if (this.streak >= 10) return "Terminally on-chain behavior confirmed.";
+    if (this.streak >= 5) return "DeFi survivor status secured. Keep cooking.";
+    if (this.streak === 4) return "One more and you unlock DeFi survivor status.";
+    return this.pickComment([
+      "Clean read. No whitepaper required.",
+      "Logo recognized before the ticker. Respect.",
+      "Correct. Your screen time is becoming useful.",
+      "That click had conviction.",
+    ]);
+  }
+
   answer(selected, answer, timedOut = false) {
     if (this.answered) return;
     this.answered = true;
     this.stopTimer();
     const buttons = [...this.shadowRoot.querySelectorAll(".choice")];
     const correct = !timedOut && selected?.dataset.symbol === answer.symbol;
+    const impossible = this.isImpossibleQuestion();
+    const selectedToken = selected ? this.tokens.find((token) => token.symbol === selected.dataset.symbol) : null;
     const elapsed = Math.min(this.getSeconds(), (Date.now() - this.questionStartedAt) / 1000);
     this.responseTimes.push(elapsed);
     this.answerHistory.push(correct);
@@ -905,7 +975,7 @@ class IqTokenQuiz extends HTMLElement {
       this.streak += 1;
       this.bestStreak = Math.max(this.bestStreak, this.streak);
       this.correctAnswers += 1;
-      const baseAward = DIFFICULTIES[this.difficulty].points + Math.max(0, this.streak - 1) * 25 + this.timeLeft * 10;
+      const baseAward = DIFFICULTIES[this.difficulty].points + Math.max(0, this.streak - 1) * 25 + this.timeLeft * 10 + (impossible ? 100 : 0);
       const awarded = featured ? baseAward * 2 : baseAward;
       if (featured) this.featuredAwarded = true;
       this.score += awarded;
@@ -927,11 +997,14 @@ class IqTokenQuiz extends HTMLElement {
     const combo = this.getComboLabel();
     const answerLabel = correct ? `Correct${this.streak > 1 ? ` · ${this.streak} answer streak` : ""}` : timedOut ? "Time is up" : "Not quite";
     const description = this.getEducationalDescription(answer);
+    const personality = correct ? this.getCorrectComment(impossible) : this.getWrongComment(selectedToken, timedOut, impossible);
     this.shadowRoot.querySelector(".feedback").innerHTML = `
       <div class="answer-state ${correct ? "is-correct" : "is-wrong"}">
         <span class="answer-label">${answerLabel}${combo ? ` · ${combo}` : ""}${featured ? " · Daily Featured Wiki 2×" : ""}</span>
         <strong>${answer.name} <small>${answer.symbol}</small></strong>
+        <p class="reaction">${personality}</p>
         <p>${description}</p>
+        ${impossible ? `<div class="impossible-note">${correct ? "Impossible logo cleared · +100 bonus." : "Only real trench warriors get this one."}</div>` : ""}
         ${featured ? `<div class="featured-explanation">Today's featured wiki awarded double points.</div>` : ""}
         <div class="knowledge-actions">
           <a href="https://iq.wiki/wiki/${answer.wiki}" target="_blank" rel="noopener noreferrer">Read on IQ.wiki ↗</a>
@@ -961,6 +1034,25 @@ class IqTokenQuiz extends HTMLElement {
     }
   }
 
+  getResultIdentity(percentage) {
+    if (percentage >= 90) return { name: "Terminally on-chain", line: "You recognize logos before reading names. Seek help." };
+    if (percentage >= 60) return { name: "DeFi survivor", line: "You probably remember gas fees as trauma." };
+    if (percentage >= 30) return { name: "Portfolio checker", line: "You’ve opened CoinGecko during market panic." };
+    return { name: "Coinbase tourist", line: "You know Bitcoin, ETH, and vibes." };
+  }
+
+  getStreakMessage() {
+    if (this.bestStreak >= 10) return "A 10-logo streak. Terminally on-chain behavior.";
+    if (this.bestStreak >= 5) return `${this.bestStreak}-logo streak. DeFi survivor status secured.`;
+    if (this.bestStreak === 4) return "You were one answer away from DeFi survivor status.";
+    if (this.bestStreak >= 2) return `${this.bestStreak}-logo streak. Replay and push it further.`;
+    return "One clean streak changes the whole run.";
+  }
+
+  getUniqueMissed() {
+    return this.missed.filter((token, index, items) => items.findIndex((item) => (item.wiki || item.symbol) === (token.wiki || token.symbol)) === index);
+  }
+
   renderResult() {
     this.stopTimer();
     this.onStartScreen = false;
@@ -972,14 +1064,14 @@ class IqTokenQuiz extends HTMLElement {
     const discoveredCategories = new Set(this.discovered.map((token) => token.category)).size;
     const knowledgeScore = discoveredProjects * 100 + discoveredCategories * 50;
     const learnedProjects = this.getLearnedProjects();
+    const identity = this.getResultIdentity(percentage);
+    const missedProjects = this.getUniqueMissed();
     const storageKey = `iq-token-quiz-best-${this.difficulty}`;
     const previousBest = Number(localStorage.getItem(storageKey) || 0);
     const best = Math.max(previousBest, this.score);
     localStorage.setItem(storageKey, best);
-    const rank = percentage >= 90 ? "Logo Oracle" : percentage >= 70 ? "Chain Spotter" : percentage >= 40 ? "Wiki Scout" : "Crypto Curious";
-    const title = this.endedByTimeout
-      ? "Time's up. Run over."
-      : percentage >= 90 ? "You know the ecosystem." : percentage >= 60 ? "Your logo game is strong." : "More wikis. More power.";
+    const rank = identity.name;
+    const title = this.endedByTimeout ? `Time's up. ${identity.line}` : identity.line;
     const shareText = this.getShareText(percentage);
     const shareUrl = encodeURIComponent(location.href);
     const encodedShareText = encodeURIComponent(shareText);
@@ -1003,6 +1095,10 @@ class IqTokenQuiz extends HTMLElement {
             <div class="stat"><strong>${this.bestStreak}</strong><span>Best streak</span></div>
             <div class="stat"><strong>${average}s</strong><span>Avg. answer</span></div>
           </div>
+          <div class="streak-callout">
+            <strong>${this.bestStreak}-logo streak</strong>
+            <span>${this.getStreakMessage()}</span>
+          </div>
           <div class="knowledge-score">
             <span>Knowledge score</span>
             <strong>${knowledgeScore}</strong>
@@ -1021,15 +1117,28 @@ class IqTokenQuiz extends HTMLElement {
               </div>
             </div>
           ` : ""}
-          ${this.missed.length ? `<div class="review"><strong>Review missed tokens on IQ.wiki</strong>${this.missed.map((token) => `<a href="https://iq.wiki/wiki/${token.wiki}" target="_blank" rel="noopener noreferrer">${token.name} →</a>`).join("")}</div>` : ""}
+          ${missedProjects.length ? `
+            <div class="review">
+              <div class="review-heading"><strong>You missed ${missedProjects.length} ${missedProjects.length === 1 ? "project" : "projects"}</strong><span>Turn misses into wiki knowledge</span></div>
+              <div class="review-grid">
+                ${missedProjects.slice(0, 8).map((token) => `
+                  <a class="review-card" href="https://iq.wiki/wiki/${token.wiki}" target="_blank" rel="noopener noreferrer">
+                    <strong>${token.name} <small>${token.symbol}</small></strong>
+                    <span>${this.getEducationalDescription(token)}</span>
+                    <em>Read on IQ.wiki →</em>
+                  </a>
+                `).join("")}
+              </div>
+            </div>
+          ` : ""}
           <p class="sub">Fast answers and streaks can push your score above ${maxBaseScore}.</p>
           <div class="challenge-card">
             <p class="eyebrow">Share your score</p>
-            <strong>I scored ${this.correctAnswers}/${levelsPlayed} on IQ Token Logo Quiz.</strong>
-            <p>Can you beat me?</p>
+            <strong>I got “${identity.name}” on the IQ.wiki Crypto Logo Quiz.</strong>
+            <p>${this.correctAnswers}/${levelsPlayed} logos recognized. Can you beat me?</p>
             <div class="share-links">
               <a class="share-link" href="https://twitter.com/intent/tweet?text=${encodedShareText}&url=${shareUrl}" target="_blank" rel="noopener noreferrer">Share on X</a>
-              <button class="share-link copy-share">Copy link</button>
+              <button class="share-link copy-share">Challenge a friend</button>
             </div>
           </div>
           <div class="result-actions">
@@ -1051,13 +1160,14 @@ class IqTokenQuiz extends HTMLElement {
 
   getShareText(percentage) {
     const grid = this.answerHistory.slice(-10).map((correct) => correct ? "🟩" : "🟥").join("");
-    return `I scored ${this.correctAnswers}/${this.responseTimes.length} on the IQ.wiki Token Logo Quiz (${this.score} points · ${percentage}% accuracy).\n${grid}\nCan you beat me?`;
+    const identity = this.getResultIdentity(percentage);
+    return `I recognized ${this.correctAnswers}/${this.responseTimes.length} crypto logos before time ran out.\nResult: ${identity.name}\n${grid}\nCan you beat me?`;
   }
 
   getEducationalDescription(token) {
     const description = token.description || token.hint || "";
     if (this.isGenericDescription(description)) {
-      return `${token.name} is categorized as ${token.category} on IQ.wiki and appears around rank #${token.rank}. Open its wiki for the full project overview.`;
+      return `${token.name} is listed in IQ.wiki's ${token.category} category. Open its community wiki to explore what it does and how it works.`;
     }
     return description;
   }
@@ -1097,7 +1207,7 @@ class IqTokenQuiz extends HTMLElement {
     const button = this.shadowRoot.querySelector(".copy-share");
     try {
       await navigator.clipboard.writeText(`${this.getShareText(percentage)}\n${location.href}`);
-      button.textContent = "Copied";
+      button.textContent = "Challenge link copied";
     } catch {
       button.textContent = "Copy unavailable";
     }
