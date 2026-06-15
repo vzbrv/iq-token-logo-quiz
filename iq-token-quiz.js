@@ -58,6 +58,9 @@ const styles = `
     font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
 
+  :host([playing]) { max-width: 1200px; }
+  :host([results]) { max-width: 1080px; }
+
   * { box-sizing: border-box; }
 
   .quiz {
@@ -529,7 +532,7 @@ const styles = `
   .play-grid { display: grid; gap: 14px; }
   @media (min-width: 760px) {
     .is-playing .play-grid {
-      grid-template-columns: minmax(280px, .9fr) minmax(380px, 1.1fr);
+      grid-template-columns: minmax(320px, .9fr) minmax(0, 1.1fr);
       gap: 18px;
       align-items: start;
     }
@@ -744,6 +747,7 @@ class IqTokenQuiz extends HTMLElement {
     this.stopTimer();
     this.onStartScreen = true;
     this.removeAttribute("playing");
+    this.removeAttribute("results");
     this.shadowRoot.innerHTML = `
       <style>${styles}</style>
       <section class="quiz" aria-label="Choose token logo quiz difficulty">
@@ -839,6 +843,7 @@ class IqTokenQuiz extends HTMLElement {
     const cropX = -Math.floor(Math.random() * cropMax);
     const cropY = -Math.floor(Math.random() * cropMax);
     this.answered = false;
+    this.removeAttribute("results");
     this.setAttribute("playing", "");
 
     this.shadowRoot.innerHTML = `
@@ -1164,6 +1169,7 @@ class IqTokenQuiz extends HTMLElement {
     this.stopTimer();
     this.onStartScreen = false;
     this.removeAttribute("playing");
+    this.setAttribute("results", "");
     const levelsPlayed = this.responseTimes.length;
     const maxBaseScore = levelsPlayed * DIFFICULTIES[this.difficulty].points;
     const percentage = levelsPlayed ? Math.round((this.correctAnswers / levelsPlayed) * 100) : 0;
