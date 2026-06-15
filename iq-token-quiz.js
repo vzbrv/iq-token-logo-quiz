@@ -114,11 +114,7 @@ const styles = `
   }
   .live::before { width: 7px; height: 7px; border-radius: 50%; background: #36c586; content: ""; box-shadow: 0 0 0 4px #daf7ea; }
 
-  .host {
-    display: grid;
-    grid-template-columns: 58px 1fr;
-    align-items: center;
-    gap: 12px;
+  .commentary {
     margin: 14px 0 2px;
     padding: 12px 14px;
     border: 1px solid rgba(255,92,170,.35);
@@ -126,36 +122,12 @@ const styles = `
     background: linear-gradient(135deg, #fff 55%, var(--iq-pink-soft));
     box-shadow: 0 12px 28px rgba(15,23,42,.08);
   }
-  .host-avatar {
-    position: relative;
-    display: grid;
-    width: 58px;
-    height: 58px;
-    place-items: center;
-    border-radius: 18px;
-    background: #211828;
-    box-shadow: 0 8px 22px rgba(255,26,136,.22);
-  }
-  .host-avatar::after {
-    position: absolute;
-    width: 9px;
-    height: 9px;
-    border: 2px solid #211828;
-    border-radius: 50%;
-    background: #50d79b;
-    content: "";
-    right: -2px;
-    top: -2px;
-  }
-  .host-avatar img { width: 42px; height: 42px; animation: hostFloat 3s ease-in-out infinite; }
-  .host-copy span { display: block; margin-bottom: 4px; color: var(--iq-pink-dark); font-size: 9px; font-weight: 950; letter-spacing: .12em; text-transform: uppercase; }
-  .host-copy strong { display: block; color: var(--iq-ink); font-size: 13px; line-height: 1.35; }
-  .host.is-correct .host-avatar { background: #153d2e; animation: hostCorrect .6s ease; }
-  .host.is-wrong .host-avatar, .host.is-timeout .host-avatar { background: #4a2028; animation: hostWrong .5s ease; }
-  .host.is-streak { box-shadow: 0 0 0 3px rgba(255,92,170,.16), 0 14px 35px rgba(255,26,136,.18); }
-  .host.is-impossible { border-color: #211828; background: linear-gradient(135deg, #211828, #4d203a); }
-  .host.is-impossible .host-copy strong { color: #fff; }
-  .host.is-impossible .host-copy span { color: #ff9dce; }
+  .commentary strong { display: block; color: var(--iq-ink); font-size: 14px; line-height: 1.35; }
+  .commentary.is-correct { border-color: #72ddb2; animation: commentaryCorrect .6s ease; }
+  .commentary.is-wrong, .commentary.is-timeout { border-color: #ff8d99; animation: commentaryWrong .5s ease; }
+  .commentary.is-streak { box-shadow: 0 0 0 3px rgba(255,92,170,.16), 0 14px 35px rgba(255,26,136,.18); }
+  .commentary.is-impossible { background: linear-gradient(135deg, #211828, #4d203a); }
+  .commentary.is-impossible strong { color: #fff; }
 
   .hud { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 18px 0 12px; }
   .hud-item { padding: 10px 12px; border: 1px solid var(--iq-border); border-radius: 13px; background: rgba(255,255,255,.84); }
@@ -546,9 +518,8 @@ const styles = `
   @keyframes revealPulse { 45% { transform: scale(1.12); filter: drop-shadow(0 0 30px rgba(255,92,168,.8)); } }
   @keyframes scorePop { 0% { opacity: 0; transform: translateY(15px) scale(.7); } 30% { opacity: 1; transform: translateY(-10px) scale(1.08); } 100% { opacity: 0; transform: translateY(-55px); } }
   @keyframes comboPop { 50% { transform: scale(1.12); } }
-  @keyframes hostFloat { 50% { transform: translateY(-4px) rotate(-3deg); } }
-  @keyframes hostCorrect { 50% { transform: translateY(-5px) scale(1.12) rotate(5deg); } }
-  @keyframes hostWrong { 20%, 60% { transform: translateX(-5px) rotate(-5deg); } 40%, 80% { transform: translateX(5px) rotate(5deg); } }
+  @keyframes commentaryCorrect { 50% { transform: translateY(-3px) scale(1.01); } }
+  @keyframes commentaryWrong { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
 
   @media (max-width: 540px) {
     .quiz { padding: 17px; border-radius: 20px; }
@@ -564,9 +535,7 @@ const styles = `
     .knowledge-actions { align-items: flex-start; flex-direction: column; }
     .result-hero { grid-template-columns: 92px 1fr; gap: 12px; }
     .accuracy-ring { width: 92px; height: 92px; box-shadow: inset 0 0 0 10px #fff; }
-    .host { grid-template-columns: 48px 1fr; padding: 10px; }
-    .host-avatar { width: 48px; height: 48px; border-radius: 14px; }
-    .host-avatar img { width: 35px; height: 35px; }
+    .commentary { padding: 10px 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -726,9 +695,8 @@ class IqTokenQuiz extends HTMLElement {
       <section class="quiz" aria-label="Choose token logo quiz difficulty">
         <div class="start">
           <div class="top"><p class="eyebrow">IQ.wiki Token Logo Quiz</p><span class="live">${this.dataSource === "live" ? "Live" : "Preview"} · ${this.tokens.length} projects</span></div>
-          <div class="host">
-            <div class="host-avatar"><img src="./iq-logo-pink.svg" alt=""></div>
-            <div class="host-copy"><span>IQ Brain · Quiz host</span><strong>I’ll crop the logos, keep score, and judge your on-chain instincts.</strong></div>
+          <div class="commentary ${this.difficulty}">
+            <strong>${this.getStartCommentary()}</strong>
           </div>
           <h2>How many crypto logos can you recognize?</h2>
           <p class="sub">10 logos. 4 choices each. One score that exposes how online you are. Pick your run and prove it.</p>
@@ -828,12 +796,8 @@ class IqTokenQuiz extends HTMLElement {
           <div class="hud-item"><strong data-streak>${this.streak}×</strong><span>Streak</span></div>
           <div class="hud-item"><strong>${stageLevel}/10</strong><span>Stage</span></div>
         </div>
-        <div class="host ${impossible ? "is-impossible" : ""}" aria-live="polite">
-          <div class="host-avatar"><img src="./iq-logo-pink.svg" alt=""></div>
-          <div class="host-copy">
-            <span>IQ Brain · Quiz host</span>
-            <strong data-host-line>${this.getHostPrompt(answer, impossible)}</strong>
-          </div>
+        <div class="commentary ${this.difficulty} ${impossible ? "is-impossible" : ""}" aria-live="polite">
+          <strong data-commentary>${this.getCommentaryPrompt(answer, impossible)}</strong>
         </div>
         <div class="timer"><strong data-time>${seconds}s</strong><div class="timer-track"><span data-timebar style="width:100%"></span></div></div>
         <div class="logo-wrap ${impossible ? "is-impossible" : ""}">
@@ -950,27 +914,47 @@ class IqTokenQuiz extends HTMLElement {
     return "";
   }
 
-  getHostPrompt(answer, impossible) {
-    if (impossible) return "Final gate. No hints from me.";
-    if (this.isFeaturedBonusAvailable(answer)) return "Featured wiki spotted. This one pays double.";
-    if (this.streak >= 5) return `${this.streak} straight. You’re making this look suspiciously easy.`;
-    if (this.streak >= 2) return `${this.streak} straight. Don’t break eye contact now.`;
-    return this.pickComment([
-      "I cropped the logo. You do the rest.",
-      "Ticker instincts only. What is it?",
-      "Recognize it before the clock rugs you.",
-    ]);
+  getStartCommentary() {
+    return {
+      easy: "Full logos. Generous timer. Your dignity is mostly protected.",
+      medium: "Partial logos. Less time. Confidence may become evidence.",
+      hard: "Tiny fragments. Six choices. A very public test of private screen time.",
+    }[this.difficulty];
   }
 
-  setHostReaction(message, state) {
-    const host = this.shadowRoot.querySelector(".host");
-    const line = this.shadowRoot.querySelector("[data-host-line]");
-    if (!host || !line) return;
+  getCommentaryPrompt(answer, impossible) {
+    if (impossible) return "Impossible round. Recognition has left the chat.";
+    if (this.isFeaturedBonusAvailable(answer)) return "Featured wiki round. Knowledge is briefly profitable.";
+    if (this.streak >= 5) return `${this.streak} straight. This talent is wasted here. And everywhere.`;
+    if (this.streak >= 2) return `${this.streak} straight. A concerning amount of logo fluency.`;
+    return this.pickComment({
+      easy: [
+        "Full logo. No tricks. No excuses with artistic merit.",
+        "A gentle opening for a deeply online audience.",
+        "Take your time. The blockchain can wait.",
+      ],
+      medium: [
+        "Enough logo to know it. Not enough to blame the crop.",
+        "Somewhere between recognition and a confident mistake.",
+        "The useful details remain. Conveniently, so does doubt.",
+      ],
+      hard: [
+        "A few pixels and the consequences of your choices.",
+        "This is no longer recognition. It is forensic accounting.",
+        "Nine seconds to justify all that crypto screen time.",
+      ],
+    }[this.difficulty]);
+  }
+
+  setCommentaryReaction(message, state) {
+    const commentary = this.shadowRoot.querySelector(".commentary");
+    const line = this.shadowRoot.querySelector("[data-commentary]");
+    if (!commentary || !line) return;
     line.textContent = message;
-    host.classList.remove("is-correct", "is-wrong", "is-timeout", "is-streak");
-    void host.offsetWidth;
-    host.classList.add(`is-${state}`);
-    if (state === "correct" && this.streak >= 2) host.classList.add("is-streak");
+    commentary.classList.remove("is-correct", "is-wrong", "is-timeout", "is-streak");
+    void commentary.offsetWidth;
+    commentary.classList.add(`is-${state}`);
+    if (state === "correct" && this.streak >= 2) commentary.classList.add("is-streak");
   }
 
   useGlimpse() {
@@ -1006,20 +990,20 @@ class IqTokenQuiz extends HTMLElement {
 
   getWrongComment(selectedToken, timedOut, impossible) {
     if (timedOut) {
-      return this.pickComment([
-        "The clock rugged you before the logo could.",
-        "No answer. Maximum decentralization of responsibility.",
-        "Time expired. The chart moved faster.",
-      ]);
+      return this.pickComment({
+        easy: ["Time expired. The full logo waited patiently.", "No answer. A peaceful refusal to participate."],
+        medium: ["Time expired. Uncertainty achieved consensus.", "No answer. The useful details died waiting."],
+        hard: ["Time expired. The pixels remain undefeated.", "No answer. Silence was technically an option."],
+      }[this.difficulty]);
     }
     if (impossible) return "Only real trench warriors get this one. Today, the trench won.";
     const name = selectedToken?.name;
-    return this.pickComment(name ? [
-      `You mistook it for ${name}. Respectfully, no.`,
-      `${name}? Bold thesis. Rejected by the logo market.`,
-      "Close enough for a group chat, not for the leaderboard.",
-      "That was a confident click. Confidence was not the issue.",
-    ] : ["Close, but no."]);
+    if (!name) return "Close, but no.";
+    return this.pickComment({
+      easy: [`${name} was a reasonable guess. Reasonable was not enough.`, "Wrong, but with excellent beginner confidence."],
+      medium: [`${name}? Plausible. Incorrect. Beautifully ordinary.`, "A confident click in the general direction of wrong."],
+      hard: [`${name}? Bold. Incorrect. Efficiently humiliating.`, "Hard mode located the exact edge of your knowledge."],
+    }[this.difficulty]);
   }
 
   getCorrectComment(impossible) {
@@ -1027,12 +1011,11 @@ class IqTokenQuiz extends HTMLElement {
     if (this.streak >= 10) return "Terminally on-chain behavior confirmed.";
     if (this.streak >= 5) return "DeFi survivor status secured. Keep cooking.";
     if (this.streak === 4) return "One more and you unlock DeFi survivor status.";
-    return this.pickComment([
-      "Clean read. No whitepaper required.",
-      "Logo recognized before the ticker. Respect.",
-      "Correct. Your screen time is becoming useful.",
-      "That click had conviction.",
-    ]);
+    return this.pickComment({
+      easy: ["Correct. A calm and dignified beginning.", "Correct. The training wheels remain decorative.", "Easy work. Suspiciously easy."],
+      medium: ["Correct. Pattern recognition remains employable.", "Correct. Your screen time has produced one measurable benefit.", "Correct. Confidence briefly matched reality."],
+      hard: ["Correct. An unreasonable use of memory, finally rewarded.", "Correct. This knowledge has no obvious civilian use.", "Correct. The fragment never stood a chance."],
+    }[this.difficulty]);
   }
 
   answer(selected, answer, timedOut = false) {
@@ -1081,7 +1064,7 @@ class IqTokenQuiz extends HTMLElement {
     const answerLabel = correct ? `Correct${this.streak > 1 ? ` · ${this.streak} answer streak` : ""}` : timedOut ? "Time is up" : "Not quite";
     const description = this.getEducationalDescription(answer);
     const personality = correct ? this.getCorrectComment(impossible) : this.getWrongComment(selectedToken, timedOut, impossible);
-    this.setHostReaction(personality, timedOut ? "timeout" : correct ? "correct" : "wrong");
+    this.setCommentaryReaction(personality, timedOut ? "timeout" : correct ? "correct" : "wrong");
     this.shadowRoot.querySelector(".feedback").innerHTML = `
       <div class="answer-state ${correct ? "is-correct" : "is-wrong"}">
         <span class="answer-label">${answerLabel}${combo ? ` · ${combo}` : ""}${featured ? " · Daily Featured Wiki 2×" : ""}</span>
