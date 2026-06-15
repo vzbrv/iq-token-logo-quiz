@@ -115,14 +115,15 @@ const styles = `
   .live::before { width: 7px; height: 7px; border-radius: 50%; background: #36c586; content: ""; box-shadow: 0 0 0 4px #daf7ea; }
 
   .commentary {
-    margin: 14px 0 2px;
-    padding: 12px 14px;
+    margin: 0 0 14px;
+    padding: 16px 18px;
     border: 1px solid rgba(255,92,170,.35);
     border-radius: 16px;
     background: linear-gradient(135deg, #fff 55%, var(--iq-pink-soft));
     box-shadow: 0 12px 28px rgba(15,23,42,.08);
   }
-  .commentary strong { display: block; color: var(--iq-ink); font-size: 14px; line-height: 1.35; }
+  .commentary[hidden] { display: none; }
+  .commentary strong { display: block; color: var(--iq-ink); font-size: 18px; line-height: 1.3; letter-spacing: -.02em; }
   .commentary.is-correct { border-color: #72ddb2; animation: commentaryCorrect .6s ease; }
   .commentary.is-wrong, .commentary.is-timeout { border-color: #ff8d99; animation: commentaryWrong .5s ease; }
   .commentary.is-streak { box-shadow: 0 0 0 3px rgba(255,92,170,.16), 0 14px 35px rgba(255,26,136,.18); }
@@ -699,7 +700,6 @@ class IqTokenQuiz extends HTMLElement {
             <strong>${this.getStartCommentary()}</strong>
           </div>
           <h2>How many crypto logos can you recognize?</h2>
-          <p class="sub">10 logos. 4 choices each. One score that exposes how online you are. Pick your run and prove it.</p>
           <p class="section-label">Pick difficulty</p>
           <div class="levels">
             ${Object.entries(DIFFICULTIES).map(([key, level]) => `
@@ -791,15 +791,15 @@ class IqTokenQuiz extends HTMLElement {
       <style>${styles}</style>
       <section class="quiz" aria-label="Token logo quiz" tabindex="0">
         <div class="top"><p class="eyebrow">${impossible ? "Impossible logo · " : ""}${DIFFICULTIES[this.difficulty].label} · ${progression.label}</p><span class="live">Level ${this.question + 1} / ${this.runLength}</span></div>
+        <div class="timer"><strong data-time>${seconds}s</strong><div class="timer-track"><span data-timebar style="width:100%"></span></div></div>
+        <div class="commentary ${this.difficulty} ${impossible ? "is-impossible" : ""}" data-commentary-box aria-live="polite" hidden>
+          <strong data-commentary></strong>
+        </div>
         <div class="hud">
           <div class="hud-item"><strong class="score">${this.score}</strong><span>Score</span></div>
           <div class="hud-item"><strong data-streak>${this.streak}×</strong><span>Streak</span></div>
           <div class="hud-item"><strong>${stageLevel}/10</strong><span>Stage</span></div>
         </div>
-        <div class="commentary ${this.difficulty} ${impossible ? "is-impossible" : ""}" aria-live="polite">
-          <strong data-commentary>${this.getCommentaryPrompt(answer, impossible)}</strong>
-        </div>
-        <div class="timer"><strong data-time>${seconds}s</strong><div class="timer-track"><span data-timebar style="width:100%"></span></div></div>
         <div class="logo-wrap ${impossible ? "is-impossible" : ""}">
           ${this.isFeaturedBonusAvailable(answer) ? `<span class="featured-badge">Daily Featured Wiki · 2× points</span>` : ""}
           ${impossible ? `<span class="impossible-badge">Only real trench warriors get this one</span>` : ""}
@@ -922,35 +922,12 @@ class IqTokenQuiz extends HTMLElement {
     }[this.difficulty];
   }
 
-  getCommentaryPrompt(answer, impossible) {
-    if (impossible) return "Impossible round. Recognition has left the chat.";
-    if (this.isFeaturedBonusAvailable(answer)) return "Featured wiki round. Knowledge is briefly profitable.";
-    if (this.streak >= 5) return `${this.streak} straight. This talent is wasted here. And everywhere.`;
-    if (this.streak >= 2) return `${this.streak} straight. A concerning amount of logo fluency.`;
-    return this.pickComment({
-      easy: [
-        "Full logo. No tricks. No excuses with artistic merit.",
-        "A gentle opening for a deeply online audience.",
-        "Take your time. The blockchain can wait.",
-      ],
-      medium: [
-        "Enough logo to know it. Not enough to blame the crop.",
-        "Somewhere between recognition and a confident mistake.",
-        "The useful details remain. Conveniently, so does doubt.",
-      ],
-      hard: [
-        "A few pixels and the consequences of your choices.",
-        "This is no longer recognition. It is forensic accounting.",
-        "Nine seconds to justify all that crypto screen time.",
-      ],
-    }[this.difficulty]);
-  }
-
   setCommentaryReaction(message, state) {
     const commentary = this.shadowRoot.querySelector(".commentary");
     const line = this.shadowRoot.querySelector("[data-commentary]");
     if (!commentary || !line) return;
     line.textContent = message;
+    commentary.hidden = false;
     commentary.classList.remove("is-correct", "is-wrong", "is-timeout", "is-streak");
     void commentary.offsetWidth;
     commentary.classList.add(`is-${state}`);
