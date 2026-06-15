@@ -73,6 +73,20 @@
         header { margin-bottom: 20px; }
         main { gap: 44px; }
       }
+      @media (min-width: 851px) {
+        main:has(iq-token-quiz[playing]) {
+          max-width: 1500px;
+          grid-template-columns: minmax(220px, .4fr) minmax(760px, 1.6fr);
+          gap: 32px;
+        }
+      }
+      @media (min-width: 851px) and (max-height: 850px) {
+        main:has(iq-token-quiz[playing]) {
+          max-width: 1380px;
+          grid-template-columns: 1fr;
+        }
+        main:has(iq-token-quiz[playing]) > div { display: none; }
+      }
     </style>
   </head>
   <body>
