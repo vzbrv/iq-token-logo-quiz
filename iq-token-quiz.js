@@ -526,6 +526,20 @@ const styles = `
   .is-playing .choices { gap: 7px; }
   .is-playing .choice { min-height: 48px; padding: 8px 10px; }
   .is-playing .quit { margin-top: 6px; }
+  .play-grid { display: grid; gap: 14px; }
+  @media (min-width: 760px) {
+    .is-playing .play-grid {
+      grid-template-columns: minmax(280px, .9fr) minmax(380px, 1.1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .is-playing .visual-panel { position: sticky; top: 12px; }
+    .is-playing .logo-wrap { height: clamp(250px, 40vh, 340px); }
+    .is-playing .answer-panel { min-width: 0; }
+    .is-playing .feedback, .is-playing .answer-state { margin-top: 8px; }
+    .is-playing .answer-state { padding: 14px; }
+    .is-playing .answer-state p { margin: 6px 0 10px; }
+  }
   @keyframes orbit { to { transform: rotate(360deg); } }
   @keyframes glimpsePulse {
     0%, 100% { box-shadow: 0 0 0 0 rgba(255,92,168,0); }
@@ -729,6 +743,7 @@ class IqTokenQuiz extends HTMLElement {
   renderStart() {
     this.stopTimer();
     this.onStartScreen = true;
+    this.removeAttribute("playing");
     this.shadowRoot.innerHTML = `
       <style>${styles}</style>
       <section class="quiz" aria-label="Choose token logo quiz difficulty">
@@ -824,6 +839,7 @@ class IqTokenQuiz extends HTMLElement {
     const cropX = -Math.floor(Math.random() * cropMax);
     const cropY = -Math.floor(Math.random() * cropMax);
     this.answered = false;
+    this.setAttribute("playing", "");
 
     this.shadowRoot.innerHTML = `
       <style>${styles}</style>
@@ -835,29 +851,35 @@ class IqTokenQuiz extends HTMLElement {
           <div class="hud-item"><strong data-streak>${this.streak}×</strong><span>Streak</span></div>
           <div class="hud-item"><strong>${stageLevel}/10</strong><span>Stage</span></div>
         </div>
-        <div class="logo-wrap ${impossible ? "is-impossible" : ""}">
-          ${this.isFeaturedBonusAvailable(answer) ? `<span class="featured-badge">Daily Featured Wiki · 2× points</span>` : ""}
-          ${impossible ? `<span class="impossible-badge">Only real trench warriors get this one</span>` : ""}
-          <div class="logo-window ${this.difficulty}" style="--window-size:${progression.windowSize}px;--logo-size:${progression.logoSize}px;--window-radius:${Math.max(8, Math.round(progression.windowSize * .2))}px">
-            <img src="${this.imageUrl(answer)}" alt="Mystery token logo" style="--crop-x:${cropX}px;--crop-y:${cropY}px">
-            <span class="logo-fallback">?</span>
+        <div class="play-grid">
+          <div class="visual-panel">
+            <div class="logo-wrap ${impossible ? "is-impossible" : ""}">
+              ${this.isFeaturedBonusAvailable(answer) ? `<span class="featured-badge">Daily Featured Wiki · 2× points</span>` : ""}
+              ${impossible ? `<span class="impossible-badge">Only real trench warriors get this one</span>` : ""}
+              <div class="logo-window ${this.difficulty}" style="--window-size:${progression.windowSize}px;--logo-size:${progression.logoSize}px;--window-radius:${Math.max(8, Math.round(progression.windowSize * .2))}px">
+                <img src="${this.imageUrl(answer)}" alt="Mystery token logo" style="--crop-x:${cropX}px;--crop-y:${cropY}px">
+                <span class="logo-fallback">?</span>
+              </div>
+              <span class="logo-reveal">${answer.name} · ${answer.category}</span>
+            </div>
+            <h2>Which token is this?</h2>
+            <p class="sub">Use keys 1–${choices.length}, or trust your cursor.</p>
           </div>
-          <span class="logo-reveal">${answer.name} · ${answer.category}</span>
+          <div class="answer-panel">
+            <div class="tools">
+              <button class="tool" data-fifty ${!this.lifelines.fifty || this.score < FIFTY_COST ? `disabled title="${this.lifelines.fifty ? `Earn ${FIFTY_COST} points to unlock` : "Already used this level"}"` : ""}>50:50 (-${FIFTY_COST})</button>
+              ${this.difficulty === "easy" ? "" : `<button class="tool" data-glimpse ${!this.lifelines.glimpse || this.score < GLIMPSE_COST ? `disabled title="${this.lifelines.glimpse ? `Earn ${GLIMPSE_COST} points to unlock` : "Already used this level"}"` : ""}>Logo glimpse (-${GLIMPSE_COST})</button>`}
+              <button class="tool" data-wiki-clue ${!this.lifelines.wikiClue || this.score < WIKI_CLUE_COST ? `disabled title="${this.lifelines.wikiClue ? `Earn ${WIKI_CLUE_COST} points to unlock` : "Already used this level"}"` : ""}>Wiki clue (-${WIKI_CLUE_COST})</button>
+            </div>
+            <div class="clue" data-cluebox hidden></div>
+            <div class="choices">
+              ${choices.map((token, index) => `<button class="choice" data-symbol="${token.symbol}"><span class="key">${index + 1}</span>${token.name}<span>${token.symbol}</span></button>`).join("")}
+            </div>
+            <div class="feedback" aria-live="polite"></div>
+            <button class="next" hidden>${this.question + 1 === this.runLength ? "See my result" : "Next logo →"}</button>
+            <button class="quit">End run and see results</button>
+          </div>
         </div>
-        <h2>Which token is this?</h2>
-        <p class="sub">Use keys 1–${choices.length}, or trust your cursor.</p>
-        <div class="tools">
-          <button class="tool" data-fifty ${!this.lifelines.fifty || this.score < FIFTY_COST ? `disabled title="${this.lifelines.fifty ? `Earn ${FIFTY_COST} points to unlock` : "Already used this level"}"` : ""}>50:50 (-${FIFTY_COST})</button>
-          ${this.difficulty === "easy" ? "" : `<button class="tool" data-glimpse ${!this.lifelines.glimpse || this.score < GLIMPSE_COST ? `disabled title="${this.lifelines.glimpse ? `Earn ${GLIMPSE_COST} points to unlock` : "Already used this level"}"` : ""}>Logo glimpse (-${GLIMPSE_COST})</button>`}
-          <button class="tool" data-wiki-clue ${!this.lifelines.wikiClue || this.score < WIKI_CLUE_COST ? `disabled title="${this.lifelines.wikiClue ? `Earn ${WIKI_CLUE_COST} points to unlock` : "Already used this level"}"` : ""}>Wiki clue (-${WIKI_CLUE_COST})</button>
-        </div>
-        <div class="clue" data-cluebox hidden></div>
-        <div class="choices">
-          ${choices.map((token, index) => `<button class="choice" data-symbol="${token.symbol}"><span class="key">${index + 1}</span>${token.name}<span>${token.symbol}</span></button>`).join("")}
-        </div>
-        <div class="feedback" aria-live="polite"></div>
-        <button class="next" hidden>${this.question + 1 === this.runLength ? "See my result" : "Next logo →"}</button>
-        <button class="quit">End run and see results</button>
       </section>
     `;
 
@@ -1141,6 +1163,7 @@ class IqTokenQuiz extends HTMLElement {
   renderResult() {
     this.stopTimer();
     this.onStartScreen = false;
+    this.removeAttribute("playing");
     const levelsPlayed = this.responseTimes.length;
     const maxBaseScore = levelsPlayed * DIFFICULTIES[this.difficulty].points;
     const percentage = levelsPlayed ? Math.round((this.correctAnswers / levelsPlayed) * 100) : 0;
